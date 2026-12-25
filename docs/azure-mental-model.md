@@ -36,8 +36,9 @@ Entra tenant            identities: users, groups, service principals
 - Azure has four levels of management scope: management groups, subscriptions, resource groups and
   resources. Lower levels inherit settings from higher ones
   ([ARM: scope](https://learn.microsoft.com/azure/azure-resource-manager/management/overview#understand-scope)).
-- A resource group holds resources that share a lifecycle. Each resource is in exactly one group,
-  and deleting the group deletes its resources
+- A resource group holds resources that share a lifecycle. Each resource-group-scoped resource,
+  such as an App Service, SQL server or Key Vault, is in exactly one group, and deleting the group
+  deletes its resources
   ([ARM: resource group](https://learn.microsoft.com/azure/azure-resource-manager/management/overview#what-is-a-resource-group)).
 - For `patient-directory` the working tree is tenant → subscription → `rg-patdir-test` →
   resources. Management groups sit above subscriptions and are not needed to follow the series.
@@ -56,11 +57,11 @@ The format is `/subscriptions/{id}/resourceGroups/{rg}/providers/{provider}/{typ
 |---|---|
 | Subscription | `/subscriptions/00000000-0000-0000-0000-000000000000` |
 | Resource group | `…/resourceGroups/rg-patdir-test` |
-| App Service | `…/rg-patdir-test/providers/Microsoft.Web/sites/app-patdir-test` |
-| SQL server | `…/rg-patdir-test/providers/Microsoft.Sql/servers/sql-patdir-test` |
-| Key Vault | `…/rg-patdir-test/providers/Microsoft.KeyVault/vaults/kv-patdir-test` |
+| App Service | `…/resourceGroups/rg-patdir-test/providers/Microsoft.Web/sites/app-patdir-test` |
+| SQL server | `…/resourceGroups/rg-patdir-test/providers/Microsoft.Sql/servers/sql-patdir-test` |
+| Key Vault | `…/resourceGroups/rg-patdir-test/providers/Microsoft.KeyVault/vaults/kv-patdir-test` |
 
-`…` stands for `/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups`. The
+`…` stands for `/subscriptions/00000000-0000-0000-0000-000000000000`. The
 resource-group scope shape is in the
 [scope examples](https://learn.microsoft.com/azure/role-based-access-control/scope-overview#scope-examples),
 the `Microsoft.Web/sites` action namespace in
@@ -78,8 +79,9 @@ deployment targets.
 
 ## 3. Azure Resource Manager
 
-- Azure Resource Manager (ARM) receives every request sent through any Azure API, tool or SDK,
-  authenticates and authorizes it, then forwards it to the resource provider. The Portal, `az` and
+- Azure Resource Manager (ARM) receives every control-plane request sent through any Azure API,
+  tool or SDK, authenticates and authorizes it, then forwards it to the resource provider.
+  Data-plane operations, such as reading a Key Vault secret, go to the service endpoint instead. The Portal, `az` and
   Bicep are clients of one API, so they show consistent results
   ([ARM: consistent management layer](https://learn.microsoft.com/azure/azure-resource-manager/management/overview#consistent-management-layer)).
 - Bicep is declarative and idempotent: deploy the same file repeatedly and ARM changes only what
@@ -145,7 +147,7 @@ deployment targets.
 | Account: logical and billing boundary | Subscription: boundary for resources, management, billing and quotas | [accounts](https://learn.microsoft.com/azure/architecture/aws-professional/accounts#aws-accounts-vs-azure-subscriptions) |
 | Service control policy | Azure RBAC assignments plus Azure Policy | [accounts](https://learn.microsoft.com/azure/architecture/aws-professional/accounts#service-control-policies-vs-azure-policy) |
 
-The extra level is the resource group. Azure requires every resource to be in one, and permissions
+The extra level is the resource group. Azure requires every resource-group-scoped resource to be in one, and permissions
 can be applied at that level
 ([accounts](https://learn.microsoft.com/azure/architecture/aws-professional/accounts#managing-account-hierarchy)).
 For `patient-directory`, `rg-patdir-test` is the unit that holds the test resources and carries
