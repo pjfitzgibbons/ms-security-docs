@@ -113,8 +113,10 @@ deployment targets.
 
 ## 5. Regions, zones, residency
 
-- **Region.** Contoso's guardrail allows only `westus2`
-  ([naming-and-tagging.md](naming-and-tagging.md)). A resource group has a location because it
+- **Region.** Contoso's guardrail allows only `westus3`
+  ([naming-and-tagging.md](naming-and-tagging.md)). A region can be open for some services and closed
+  to others for a given subscription: West US 2 refuses this subscription's new Azure SQL servers
+  ([capacity errors](https://learn.microsoft.com/azure/azure-sql/capacity-errors-troubleshoot?view=azuresql#enable-region)). A resource group has a location because it
   stores the metadata about its resources there; the resources can be in other regions
   ([ARM: resource group location](https://learn.microsoft.com/azure/azure-resource-manager/management/overview#which-location-should-i-use-for-my-resource-group)).
 - **Availability zones.** A zone is one or more physically separate datacenters in a region, with
@@ -125,8 +127,8 @@ deployment targets.
   ([zones and regions](https://learn.microsoft.com/azure/well-architected/design-guides/regions-availability-zones#understand-how-regions-and-availability-zones-are-organized-in-azure)).
   Not all Azure regions support availability zones
   ([regions and zones](https://learn.microsoft.com/azure/architecture/aws-professional/regions-zones#availability-zones)).
-- **Region pairs.** Some services use a pair for geo-replication; West US 2 pairs with West
-  Central US
+- **Region pairs.** Some services use a pair for geo-replication; West US 3 pairs with East US,
+  in one direction only: East US pairs with West US
   ([region pairs](https://learn.microsoft.com/azure/reliability/regions-paired#azure-region-pairs-list)).
   Pairing does not by itself provide high availability or failover, so Contoso plans its own
   ([region pairs](https://learn.microsoft.com/azure/reliability/regions-paired#paired-regions)).

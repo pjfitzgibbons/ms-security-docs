@@ -31,7 +31,7 @@ and
 
 - Lowercase, hyphen-delimited. A resource type that forbids hyphens (storage accounts) drops
   them: `stpatdirtest`.
-- 🏛 **No region component.** The `guardrail-allowed-locations` policy permits only `westus2`
+- 🏛 **No region component.** The `guardrail-allowed-locations` policy permits only `westus3`
   (`contoso-base-infra/guardrails/main.bicep`), so a region in the name carries no information. A
   name can't be changed after creation
   ([Organize your Azure resources](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-setup-guide/organize-resources#establish-a-consistent-naming-convention)),
@@ -75,10 +75,10 @@ values are lowercase.
 
 ## First resource group
 
-`rg-patdir-test`, in `westus2`, untagged on purpose. Resource groups have no cost.
+`rg-patdir-test`, in `westus3`, untagged on purpose. Resource groups have no cost.
 
 ```bash
-az group create -n rg-patdir-test -l westus2
+az group create -n rg-patdir-test -l westus3
 az group show -n rg-patdir-test --query '{name:name, location:location, tags:tags}'
 ```
 
