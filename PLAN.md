@@ -547,9 +547,25 @@ Naive on purpose: a connection string in app settings, a local users table, no M
 
     📝 Every org has one of these. It is never in the architecture diagram, and it is always
     discovered by an auditor rather than by the team.
-- **1.5** **Azure SQL Database.** Firewall, TLS enforcement, connection string, first EF Core
+- **1.5** ✅ **Azure SQL Database.** Firewall, TLS enforcement, connection string, first EF Core
   migration. 🏛 **Entra authentication for Azure SQL** — the first appearance of "there is no
-  secret to leak," which becomes managed identity in Act 7.1.
+  secret to leak," which becomes managed identity in Act 7.1. Done 2026-12-29 (MSS-9): server
+  `sql-patdir-test`, database `sqldb-patdir-test`, created by `bin/provision-azure-sql` and checked
+  by `bin/verify-azure-sql` in `patient-directory`.
+  - **SKU:** General Purpose serverless, 2 vCores (`GP_S_Gen5_2`), on the free offer with `AutoPause`
+    (✅ **R1**), so it can't bill compute.
+  - **Region:** `westus3`. West US 2 refuses this subscription's new SQL servers
+    (`RegionDoesNotAllowProvisioning`), so the one allowed region is West US 3 for everything.
+  - **Network:** minimum TLS 1.2, and a firewall rule for one developer address. There is no *Allow
+    Azure services* rule, because it admits other customers' subscriptions
+    ([firewall rules](https://learn.microsoft.com/azure/azure-sql/database/firewall-configure?view=azuresql#connections-from-inside-azure)).
+    Act 1.6 has to admit the deployed app.
+  - **Two sign-ins, side by side.** The app connects as the server's SQL admin with a password in its
+    connection string: the as-found baseline for Act 3, removed in Act 7.1.
+    `bin/provision-azure-sql` applies migrations, and `bin/verify-azure-sql` checks them, as the
+    server's Entra admin with a token from `az login`. The app also applies any pending migration on
+    start, as the SQL admin. The password is in user-secrets until Act 1.6 deploys the app and moves
+    it to app settings.
 - **1.6** **Deploy the same app three ways, in this order** — the repetition *is* the lesson:
   1. **Portal**, clicking through, to see resource shapes and read field labels.
   2. **`az` CLI**, the same thing as imperative commands.
