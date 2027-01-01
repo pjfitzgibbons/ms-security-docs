@@ -1,0 +1,17 @@
+#!/usr/bin/env python3
+"""git commit-msg hook: rewrite an AI agent's Co-Authored-By as Assisted-by.
+
+The agent's identity is kept as written. This normalizes; it does not enforce:
+a commit with no agent trailer at all passes unchanged.
+
+Install: copy this file to .git/hooks/commit-msg (or a core.hooksPath folder),
+next to agent_trailers.py, and make it executable.
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from agent_trailers import agent_co_authors_to_assisted_by  # noqa: E402
+
+message_file = Path(sys.argv[1])  # git passes the path of the message being committed
+message_file.write_text(agent_co_authors_to_assisted_by(message_file.read_text()))

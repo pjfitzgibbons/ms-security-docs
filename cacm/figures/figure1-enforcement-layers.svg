@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="6.5in" viewBox="0 0 624 432" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">Where an attribution decision can be enforced</title>
+<desc id="d">Four stacked control layers. A line separates the agent instructions layer, which changes what the model is told, from three layers that check what was written. Coverage widens from one agent to every commit reaching the repository. The local git hook can be bypassed with --no-verify.</desc>
+<style>
+.bg{fill:#fff}.box{fill:#f2f2f2;stroke:#111;stroke-width:1.5}
+.h{fill:#111;font-size:13.5px;font-weight:700}.t{fill:#111;font-size:12.5px}.s{fill:#444;font-size:12.5px}
+.k{fill:#111;font-size:12.5px;font-weight:700}.bar{fill:#111}.ln{stroke:#0b5cad;stroke-width:2.5}.ac{fill:#0b5cad;font-size:12.5px;font-weight:700}
+.ar{stroke:#111;stroke-width:1.5;fill:none}.arh{fill:#111}
+@media (prefers-color-scheme:dark){.bg{fill:#141414}.box{fill:#262626;stroke:#f2f2f2}.h,.t,.k{fill:#f2f2f2}.s{fill:#c8c8c8}.bar,.arh{fill:#f2f2f2}.ln{stroke:#6fb1ff}.ac{fill:#6fb1ff}.ar{stroke:#f2f2f2}}
+</style>
+<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" class="bg"/><rect width="2" height="6" class="bar" opacity=".14"/></pattern></defs>
+<rect class="bg" width="624" height="432"/>
+<text class="h" x="40" y="18">Control layer</text><text class="h" x="390" y="18">Covers</text>
+<!-- commit flow -->
+<line class="ar" x1="18" y1="34" x2="18" y2="418"/><path class="arh" d="M12 412 L24 412 L18 424Z"/>
+<text class="s" transform="translate(13 226) rotate(-90)" text-anchor="middle">commit flows down</text>
+<!-- layer 1 -->
+<rect class="box" x="40" y="30" width="330" height="86" style="fill:url(#hatch)"/>
+<text class="h" x="52" y="50">1  Agent instructions and settings</text>
+<text class="t" x="52" y="68">CLAUDE.md, AGENTS.md, attribution setting</text>
+<text class="k" x="52" y="98">Probabilistic (the model may ignore it)</text>
+<rect class="bar" x="390" y="40" width="40" height="14"/><text class="t" x="390" y="78">One agent</text>
+<!-- divider -->
+<line class="ln" x1="40" y1="138" x2="614" y2="138"/>
+<text class="ac" x="40" y="130">ABOVE: changes what the model is told</text>
+<text class="ac" x="40" y="156">BELOW: checks what was written</text>
+<!-- layer 2 -->
+<rect class="box" x="40" y="166" width="330" height="86"/>
+<text class="h" x="52" y="186">2  Agent-side hook</text>
+<text class="t" x="52" y="204">Claude Code PreToolUse hook refusing</text><text class="t" x="52" y="219">the commit command</text>
+<text class="k" x="52" y="240">Deterministic</text>
+<rect class="bar" x="390" y="176" width="40" height="14"/><text class="t" x="390" y="214">One agent</text>
+<!-- layer 3 -->
+<rect class="box" x="40" y="256" width="330" height="86" stroke-dasharray="7 4"/>
+<text class="h" x="52" y="276">3  Local git hook</text>
+<text class="t" x="52" y="294">commit-msg hook rewriting the message</text>
+<text class="k" x="52" y="326">Deterministic, but bypassable: --no-verify</text>
+<rect class="bar" x="390" y="266" width="140" height="14"/>
+<text class="t" x="390" y="304">Every agent and person</text><text class="t" x="390" y="319">on the machine</text>
+<!-- layer 4 -->
+<rect class="box" x="40" y="346" width="330" height="80"/>
+<text class="h" x="52" y="366">4  Server-side check</text>
+<text class="t" x="52" y="384">CI job or repository rule on push</text>
+<text class="k" x="52" y="412">Deterministic</text>
+<rect class="bar" x="390" y="356" width="224" height="14"/>
+<text class="t" x="390" y="394">Every commit that reaches</text><text class="t" x="390" y="409">the repository</text>
+</svg>

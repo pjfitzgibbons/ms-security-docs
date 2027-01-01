@@ -5,9 +5,10 @@ categories: [Workbench]
 tags: [claude-code, agents, hooks, workbench]
 excerpt: Whichever side of the AI attribution dialogue you commit to—here's how to enforce your decision.
 ---
+
 # Managing AI Attribution in Git Commits
 
-*Workbench track, W1 · Draft, 2026-12-31 · Claude Code v2.1.358*
+_Workbench track, W1 · Draft, 2026-12-31 · Claude Code v2.1.358_
 
 ---
 
@@ -37,31 +38,63 @@ Both actions share one module, `agent_trailers.py`. It finds the attribution tra
 
 ATTRIBUTION_TRAILER = re.compile(
     r"^(?P<key>co-authored-by|ai-assisted-by|assisted-by)[ \t]*:[ \t]*(?P<identity>.*?)[ \t]*$",
-    re.IGNORECASE | re.MULTILINE,
-)
-
-# Matched against the trailer's name part only, so a human co-author whose
-# email happens to be at google.com or openai.com is left alone.
-AGENT_NAME = re.compile(
-    r"\b(?:claude|anthropic|copilot|codex|chatgpt|openai|gemini|antigravity|jules|"
-    r"cursor|windsurf|codeium|aider|devin|cline|roo ?code|tabnine|junie|"
-    r"amazon q|codewhisperer|opencode|goose|amp)\b",
     re.IGNORECASE,
 )
 
-# Addresses that only an agent uses, for a trailer whose name part is generic.
+# Addresses only an agent uses. Checked first: the most reliable signal.
 AGENT_EMAIL = re.compile(
     r"<(?:noreply@anthropic\.com|antigravity@google\.com|"
     r"[^>]*\[bot\]@users\.noreply\.github\.com)>",
     re.IGNORECASE,
 )
 
+# The `Agent:model` form the Linux kernel and OpenSSL ask for, e.g. Claude:claude-opus-5-5.
+AGENT_MODEL_PAIR = re.compile(r"^[A-Za-z][\w .-]*:[\w.-]+$")
+
+# Product names no person carries.
+PRODUCT_NAME = re.compile(
+    r"\b(?:anthropic|copilot|codex|chatgpt|openai|gemini|antigravity|windsurf|codeium|"
+    r"aider|cline|roo ?code|tabnine|amazon q|codewhisperer|opencode)\b",
+    re.IGNORECASE,
+)
+
+# Agent names that are also people's names (Claude Shannon, Devin Jones, Jules Verne).
+# They count only alone or followed by a model or product word, never by a surname.
+SHARED_NAME = re.compile(
+    r"^(?:claude|devin|jules|cursor|junie|goose|amp)"
+    r"(?:[ \t]+(?:code|agent|ai|bot|opus|sonnet|haiku|fable|\d[\w.]*))*$",
+    re.IGNORECASE,
+)
+
 def names_an_agent(identity: str) -> bool:
-    name_part = identity.split("<", 1)[0]
-    return bool(AGENT_NAME.search(name_part) or AGENT_EMAIL.search(identity))
+    name_part = identity.split("<", 1)[0].strip()
+    return bool(
+        AGENT_EMAIL.search(identity)
+        or AGENT_MODEL_PAIR.match(name_part)
+        or PRODUCT_NAME.search(name_part)
+        or SHARED_NAME.match(name_part)
+    )
 ```
 
-The `MULTILINE` flag makes `^` and `$` match at every line, so the pattern finds a trailer anywhere in the message, not only on the subject line. A body that merely mentions Claude isn't a trailer and passes untouched. So does `Co-Authored-By: Jane Doe <jane@google.com>`: a real co-author is a legitimate record.
+Telling an agent from a person is the hard part. Claude, Devin, and Jules are agent names and also people's names, so a plain list of names would strip Claude Shannon from the record. `Claude`, `Claude Code`, and `Claude Opus 5` count as agents; `Claude Shannon` doesn't. A real co-author such as `Co-Authored-By: Jane Doe <jane@google.com>` passes untouched: it's a legitimate record.
+
+The module also reads only what git reads as trailers: the message's last paragraph, and only when every line in it is a trailer. A body line that quotes `Co-authored-by: Copilot` while explaining a change stays where it is, and so do git's `#` comment lines:
+
+```python
+# agent_trailers.py (excerpt)
+
+def _rewrite_trailer_block(message: str, rewrite: Callable[[str], Optional[str]]) -> str:
+    lines = message.split("\n")
+    block = _trailer_block(lines)
+    if block is None:
+        return message
+    start, end = block
+    kept = [new for new in map(rewrite, lines[start:end]) if new is not None]
+    before = lines[:start]
+    if not kept:
+        before = _without_trailing_blanks(before)
+    return "\n".join(before + kept + lines[end:])
+```
 
 ## Total Ban: Remove All Attributions
 
@@ -71,12 +104,14 @@ The `MULTILINE` flag makes `^` and `$` match at every line, so the pattern finds
 # agent_trailers.py (excerpt)
 
 def remove_agent_trailers(message: str) -> str:
-    """The message without any Co-Authored-By or Assisted-by naming an agent."""
-    without_trailers = ATTRIBUTION_TRAILER.sub(_drop_if_agent, message)
-    return _collapse_blank_lines(without_trailers)
+    """The message without any Co-Authored-By or Assisted-by trailer naming an agent."""
+    return _rewrite_trailer_block(message, _drop_if_agent)
 
-def _drop_if_agent(trailer: re.Match) -> str:
-    return "" if names_an_agent(trailer["identity"]) else trailer[0]
+def _drop_if_agent(line: str) -> Optional[str]:
+    trailer = ATTRIBUTION_TRAILER.match(line)
+    if trailer and names_an_agent(trailer["identity"]):
+        return None
+    return line
 ```
 
 ```python
@@ -118,13 +153,14 @@ Co-Authored-By: Jane Doe <jane@example.com>
 
 def agent_co_authors_to_assisted_by(message: str) -> str:
     """The message with each agent's Co-Authored-By rewritten as Assisted-by, same identity."""
-    return ATTRIBUTION_TRAILER.sub(_assisted_by_if_agent_co_author, message)
+    return _rewrite_trailer_block(message, _assisted_by_if_agent_co_author)
 
-def _assisted_by_if_agent_co_author(trailer: re.Match) -> str:
-    is_co_author = trailer["key"].lower() == "co-authored-by"
+def _assisted_by_if_agent_co_author(line: str) -> str:
+    trailer = ATTRIBUTION_TRAILER.match(line)
+    is_co_author = trailer and trailer["key"].lower() == "co-authored-by"
     if is_co_author and names_an_agent(trailer["identity"]):
         return f"Assisted-by: {trailer['identity']}"
-    return trailer[0]
+    return line
 ```
 
 The hook file matches the ban's, calling `agent_co_authors_to_assisted_by` instead. The same message from above is committed as:
@@ -142,13 +178,13 @@ This normalizes agent-assist attributions, though it doesn't enforce them. A com
 
 Copy `agent_trailers.py` and one of the two hooks into `.git/hooks/`, rename the hook to `commit-msg`, and make it executable. For every repo on a machine, put them in one folder and point `git config --global core.hooksPath` at it.
 
-The full files and their tests are in **PETER: link**. The suite is standard-library `unittest`, one command, no installs:
+The full files and their tests are at [github.com/pjfitzgibbons/ms-security-docs](https://github.com/pjfitzgibbons/ms-security-docs/tree/cacm-viewpoint-v1/blog/assets/w1/commit-msg). The suite is standard-library `unittest`, one command, no installs:
 
 ```
 python3 test_agent_trailers.py
 ```
 
-Ten tests: which identities name an agent and which are human, each policy on its own, and both hooks run the way git runs them, with a message file in and the rewritten file out.
+Thirteen tests: which identities name an agent and which are human (Claude Shannon and Jules Verne included), that quoted trailers in the body and git's comment lines are left alone, each action on its own, and both hooks run the way git runs them, with a message file in and the rewritten file out.
 
 ## Why Claude Settings or CLAUDE.md Instructions Aren't Quite Good Enough
 
@@ -163,7 +199,11 @@ The `commit-msg` hook is the check, and it covers every agent, not only Claude. 
 - `Assisted-by` carries whatever identity the agent wrote. The hook doesn't add a model version the agent left out.
 
 [^githooks]: Git documentation: [githooks, commit-msg](https://git-scm.com/docs/githooks#_commit_msg).
+
 [^assisted]: [Fedora's AI-Assisted Contributions Policy](https://docs.fedoraproject.org/ca/council/policy/ai-contribution-policy/), [OpenSSL's AI policy](https://openssl-library.org/policies/general/ai-policy/), and the Linux kernel's [rules for AI coding assistants](https://docs.kernel.org/process/coding-assistants.html). Apache's draft guidance reserves `Co-authored-by:` for humans: [rai.apache.org](https://rai.apache.org/authored-by-tags.html).
+
 [^docs]: Claude Code documentation: the [`attribution` setting](https://code.claude.com/docs/en/settings-reference#attribution), where `false` requires v2.1.281 or later and the older `includeCoAuthoredBy` key is listed as deprecated.
+
 [^pretooluse]: The `PreToolUse` hook, its test suite, and a notebook that runs both: [gist](https://gist.github.com/pjfitzgibbons/d391cbad417897d95afba7bae7cd906a). Claude Code documentation: [hooks](https://code.claude.com/docs/en/hooks).
+
 [^rulesets]: GitHub documentation: [creating rulesets for a repository](https://docs.github.com/en/enterprise-cloud@latest/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository).

@@ -44,3 +44,9 @@ dist/
 build/
 .venv/
 __pycache__/
+.pytest_cache/
+
+# --- Scratch -----------------------------------------------------------------
+# Agent and human working files: drafts, fetched pages, commit/PR text. Never
+# committed; anything worth keeping moves out of here.
+.tmp/
