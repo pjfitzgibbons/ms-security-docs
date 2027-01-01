@@ -3,35 +3,34 @@ wp_id: 8282469942
 status: publish
 categories: [Workbench]
 tags: [claude-code, agents, hooks, workbench]
-excerpt: Whichever side of the AI-Attribution dialog you commit - here's how to enforce your decision.
+excerpt: Whichever side of the AI attribution dialogue you commit to—here's how to enforce your decision.
 ---
 # Managing AI Attribution in Git Commits
 
-*Workbench track, W1 · Draft, 2026-09-22 · Claude Code v2.1.269*
+*Workbench track, W1 · Draft, 2026-12-31 · Claude Code v2.1.358*
 
 ---
 
-There are several opinions about AI-Attribution in code commits, PR messages, and even the code content itself.
+There are several opinions about AI attribution in code commits, PR messages, and even the code content itself.
 
-[Microsoft VS Code Copilot agent writes "Co-authored-by: " on all commits.](https://www.windowscentral.com/software-apps/this-could-cost-people-their-jobs-vs-code-added-copilot-as-co-author-without-permission-or-notice)
+[Microsoft VS Code Copilot agent wrote "Co-authored-by:" on all commits.](https://www.windowscentral.com/software-apps/this-could-cost-people-their-jobs-vs-code-added-copilot-as-co-author-without-permission-or-notice)
 
-[Hacker News commentary](https://news.ycombinator.com/item?id=49502101) debates both sides - from total ban because 'an agent is not an author' to making vibe coding easier to analyze with metrics to moving to "AI-Assisted-by" (again, agent is not an author).
+[Hacker News commentary](https://news.ycombinator.com/item?id=49502101) debates both sides — ranging from a total ban, because "an agent is not an author," to making vibe coding easier to analyze with metrics, to moving to "AI-Assisted-by" (again, an agent is not an author).
 
-[Apache Software Foundation - Responsible AI Initiative](https://rai.apache.org/index.html) has a compendium of documentation to foster your legal an practical curiosity.
-Ultimately, [ASF/RAI defers to Project Owners to write AI guidance and attribution instructions for that project](https://rai.apache.org/best-practices.html).
+[The Apache Software Foundation's Responsible AI Initiative](https://rai.apache.org/index.html) has a compendium of documentation to foster your legal and practical curiosity. Ultimately, [ASF/RAI defers to project owners to write AI guidance and attribution instructions for that project](https://rai.apache.org/best-practices.html).
 
-These boil down to two actions you may want to take in your own project and work regarding AI Attribution:
+These boil down to two actions you may want to take in your own project and work regarding AI attribution:
 
-1. Total Ban - remove AI Attributions entirely from commits.
-2. Enforcement (or consistency) - use a specific attribution text for every contribution.
+1. Total ban: remove AI attributions entirely from commits.
+2. Enforcement (or consistency): use specific attribution text for every contribution.
 
 Here's how to do both.
 
-## The 'commit-msg' Git Hook
+## The `commit-msg` Git Hook
 
 A `commit-msg` hook is a script git runs after you write a commit message and before the commit is made. Git passes it the path of the message file; the hook can rewrite that file, and git commits whatever the file holds when the hook exits.[^githooks] That makes it the one place every commit passes through, whichever agent wrote it: Claude Code, Copilot, Codex, Antigravity, or a human at the keyboard.
 
-Both of our desired enforcements share one module, `agent_trailers.py`. It finds the attribution trailers and decides which of them name an agent:
+Both actions share one module, `agent_trailers.py`. It finds the attribution trailers and decides which of them name an agent:
 
 ```python
 # agent_trailers.py (excerpt)
@@ -64,7 +63,7 @@ def names_an_agent(identity: str) -> bool:
 
 The `MULTILINE` flag makes `^` and `$` match at every line, so the pattern finds a trailer anywhere in the message, not only on the subject line. A body that merely mentions Claude isn't a trailer and passes untouched. So does `Co-Authored-By: Jane Doe <jane@google.com>`: a real co-author is a legitimate record.
 
-## Total Ban - Remove All Attributions
+## Total Ban: Remove All Attributions
 
 `commit-msg-remove` deletes every `Co-Authored-By`, `Assisted-by`, and `AI-Assisted-by` line that names an agent:
 
@@ -110,7 +109,7 @@ Test commit
 Co-Authored-By: Jane Doe <jane@example.com>
 ```
 
-## Enforcement (consistency) - Specific Text For All Attributions
+## Enforcement (Consistency): Specific Text for All Attributions
 
 `commit-msg-assisted-by` keeps the attribution and changes its meaning. An agent's `Co-Authored-By` becomes `Assisted-by`, the convention Fedora, OpenSSL, and the Linux kernel recommend, and the identity the agent wrote is kept as it was:[^assisted]
 
@@ -128,7 +127,7 @@ def _assisted_by_if_agent_co_author(trailer: re.Match) -> str:
     return trailer[0]
 ```
 
-The hook file is the same five lines as the ban, calling `agent_co_authors_to_assisted_by`. The same message from above is committed as:
+The hook file matches the ban's, calling `agent_co_authors_to_assisted_by` instead. The same message from above is committed as:
 
 ```
 Test commit
@@ -137,7 +136,7 @@ Assisted-by: Copilot <copilot@github.com>
 Co-Authored-By: Jane Doe <jane@example.com>
 ```
 
-This normalizes agent-assist attributions, though it doesn't enforce them. A commit with no agent trailer at all passes unchanged, because the hook has no way to know if an agent was involved in the production of the code-change.
+This normalizes agent-assist attributions, though it doesn't enforce them. A commit with no agent trailer at all passes unchanged, because the hook has no way to know whether an agent was involved in the production of the code change.
 
 ## Install and Test
 
@@ -160,7 +159,7 @@ The `commit-msg` hook is the check, and it covers every agent, not only Claude. 
 ## There Are Edge Cases
 
 - The agent list is a list. A new agent name passes until someone adds it.
-- `git commit --no-verify` skips the hook.  Commits made on GitHub itself, such as web edits and squash merges, never run a local hook. A server-side check closes that gap: a CI job on pull requests, or a ruleset that rejects a commit-message pattern where your GitHub plan offers one.[^rulesets]
+- `git commit --no-verify` skips the hook. Commits made on GitHub itself, such as web edits and squash merges, never run a local hook. A server-side check closes that gap: a CI job on pull requests, or a ruleset that rejects a commit-message pattern where your GitHub plan offers one.[^rulesets]
 - `Assisted-by` carries whatever identity the agent wrote. The hook doesn't add a model version the agent left out.
 
 [^githooks]: Git documentation: [githooks, commit-msg](https://git-scm.com/docs/githooks#_commit_msg).
