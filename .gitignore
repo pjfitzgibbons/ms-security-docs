@@ -44,9 +44,11 @@ dist/
 build/
 .venv/
 __pycache__/
-.pytest_cache/
 
-# --- Scratch -----------------------------------------------------------------
-# Agent and human working files: drafts, fetched pages, commit/PR text. Never
-# committed; anything worth keeping moves out of here.
+# --- Local scratch ----------------------------------------------------------
+# Working space for fetched references, drafts, and experiments. Never committed:
+# nothing here is a project artifact, and third-party material kept for reading
+# is not ours to redistribute from a public repo.
 .tmp/
+__pycache__/
+.claude/worktrees/
